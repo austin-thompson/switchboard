@@ -32,6 +32,21 @@ impl State {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RequestId(u64);
+
+impl RequestId {
+    pub fn advance(&mut self) {
+        self.0 += 1;
+    }
+}
+
+impl std::fmt::Display for RequestId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 pub struct Session {
     pub name: String,
     pub provider: usize,
@@ -41,7 +56,7 @@ pub struct Session {
     pub log: VecDeque<String>,
     pub scroll: u16,
     pub unread: bool,
-    pub request: u64,
+    pub request: RequestId,
     words: VecDeque<&'static str>,
     approval: bool,
     fail: bool,
@@ -58,7 +73,7 @@ impl Session {
             log: VecDeque::new(),
             scroll: 0,
             unread: false,
-            request: 0,
+            request: RequestId::default(),
             words: VecDeque::new(),
             approval: false,
             fail: false,
@@ -110,7 +125,7 @@ impl Session {
                         self.state = State::Failed;
                         self.push("Mock connection lost. Send a new prompt to retry.".into());
                     } else if self.approval {
-                        self.request += 1;
+                        self.request.advance();
                         self.state = State::Waiting;
                         self.push("Write tests/empty.rs?   F4 to review".into());
                     } else {
@@ -126,7 +141,7 @@ impl Session {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Panel {
     Main,
-    Review(usize, u64),
+    Review(usize, RequestId),
     Help,
     Exit,
 }
