@@ -20,6 +20,15 @@ def check(ok, reason):
         raise RuntimeError(reason)
 
 
+def validate_acp(init):
+    check(isinstance(init, dict), "Invalid ACP initialization")
+    version = init.get("protocolVersion", 1)
+    check(type(version) is int and version == 1, "Unsupported ACP protocol version")
+    capabilities = init.get("agentCapabilities")
+    check(isinstance(capabilities, dict) and capabilities.get("loadSession") is True,
+          "Session load unavailable")
+
+
 def emit(tag, text=""):
     # Control events have a dedicated line prefix, never supplied by the provider.
     if tag == "T":
@@ -162,7 +171,7 @@ class Client:
         self.args = dict(cwd=os.getcwd())
         if self.agy:
             init = self.rpc("initialize", protocolVersion=1, clientInfo=info, clientCapabilities={})
-            check(init["agentCapabilities"]["loadSession"], "Session load unavailable")
+            validate_acp(init)
             self.args.update(mcpServers=[])
         else:
             self.rpc("initialize", clientInfo=info)

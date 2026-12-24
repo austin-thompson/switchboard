@@ -1,4 +1,7 @@
 """No providers, account access or network traffic are needed for these tests."""
+import ast
+import sys
+from pathlib import Path
 import contextlib
 import io
 import queue
@@ -9,6 +12,28 @@ import bridge
 
 
 class AdapterTests(unittest.TestCase):
+    def test_embedded_bridge_is_standalone(self):
+        def dependencies(text):
+            for node in ast.walk(ast.parse(text)):
+                if isinstance(node, ast.Import):
+                    yield from (item.name.split(".")[0] for item in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    yield "" if node.level else node.module.split(".")[0]
+
+        source = Path(bridge.__file__).read_text(encoding="utf8")
+        self.assertFalse(set(dependencies(source)) - sys.stdlib_module_names)
+        self.assertEqual(set(dependencies("import third_party")) - sys.stdlib_module_names,
+                         {"third_party"})
+
+    def test_acp_initialization(self):
+        legacy = {"agentCapabilities": {"loadSession": True}}
+        bridge.validate_acp(legacy)
+        bridge.validate_acp(dict(legacy, protocolVersion=1))
+        for bad in (None, {}, {"agentCapabilities": {"loadSession": 1}},
+                    dict(legacy, protocolVersion=True), dict(legacy, protocolVersion=2)):
+            with self.assertRaises(RuntimeError):
+                bridge.validate_acp(bad)
+
     def client(self, agy):
         c = bridge.Client.__new__(bridge.Client)
         c.agy, c.sid, c.seq = agy, "session", 0
