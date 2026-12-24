@@ -1,5 +1,6 @@
 """No providers, account access or network traffic are needed for these tests."""
 import ast
+import json
 import sys
 from pathlib import Path
 import contextlib
@@ -9,6 +10,19 @@ import unittest
 from unittest.mock import patch
 
 import bridge
+
+
+def allowed_imports():
+    record = Path(__file__).resolve().parents[1] / "debt.json"
+    data = json.loads(record.read_text(encoding="utf8"))
+    if type(data["schema"]) is not int or data["schema"] != 1 or not isinstance(data["exceptions"], list):
+        raise ValueError("Invalid debt schema")
+    allowed = set()
+    for row in data["exceptions"]:
+        if any(not isinstance(row[k], str) or not row[k].strip() for k in ("id", "owner", "reason", "review")) or row["id"] in allowed:
+            raise ValueError("Invalid or duplicate exception")
+        allowed.add(row["id"])
+    return allowed
 
 
 class AdapterTests(unittest.TestCase):
@@ -21,7 +35,8 @@ class AdapterTests(unittest.TestCase):
                     yield "" if node.level else node.module.split(".")[0]
 
         source = Path(bridge.__file__).read_text(encoding="utf8")
-        self.assertFalse(set(dependencies(source)) - sys.stdlib_module_names)
+        found = set(dependencies(source)) - sys.stdlib_module_names
+        self.assertEqual({"imports:src/bridge.py:" + name for name in found}, allowed_imports())
         self.assertEqual(set(dependencies("import third_party")) - sys.stdlib_module_names,
                          {"third_party"})
 
