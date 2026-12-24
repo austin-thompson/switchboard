@@ -40,7 +40,7 @@ fn stale_request_cannot_authorize_a_new_one() {
     advance(&mut app);
     press(&mut app, Tab);
     press(&mut app, F(4));
-    app.sessions[1].request += 1;
+    app.sessions[1].request.advance();
     press(&mut app, Char('y'));
     assert_eq!(app.sessions[1].state, State::Waiting);
     press(&mut app, F(4));
