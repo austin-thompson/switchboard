@@ -1,0 +1,10 @@
+# Local credentials and session data
+.env
+.env.*
+!.env.example
+/.switchboard/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+/target/

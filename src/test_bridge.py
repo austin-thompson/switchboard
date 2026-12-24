@@ -1,0 +1,101 @@
+"""No providers, account access or network traffic are needed for these tests."""
+import contextlib
+import io
+import queue
+import unittest
+from unittest.mock import patch
+
+import bridge
+
+
+class AdapterTests(unittest.TestCase):
+    def client(self, agy):
+        c = bridge.Client.__new__(bridge.Client)
+        c.agy, c.sid, c.seq = agy, "session", 0
+        c.identity = "original"
+        c.events = queue.Queue()
+        c.verify = lambda: None
+        c.rpc = lambda *a, **k: {"turn": {"id": "turn"}}
+        self.writes = []
+        c.send = lambda **v: self.writes.append(v)
+        return c
+
+    def play(self, agy, *events):
+        c = self.client(agy)
+        for event in events:
+            c.events.put(event)
+        c.events.put(None)
+        with patch.object(bridge, "controls", lambda _: None):
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                status = c.turn("test")
+        return status, output.getvalue()
+
+    def test_codex_denial_alone(self):
+        params = dict(threadId="session", turnId="turn")
+        status, text = self.play(False,
+            dict(id=4, method="item/commandExecution/requestApproval", params=params),
+            dict(control="deny", source=bridge.LOCAL),
+            dict(method="item/agentMessage/delta", params=dict(**params, delta="Done")),
+            dict(method="turn/completed", params=dict(threadId="session", turn=dict(id="turn", status="completed"))))
+        self.assertEqual(status, "completed")
+        self.assertIn("TDone", text)
+        self.assertEqual(self.writes, [dict(id=4, result=dict(decision="decline"))])
+
+    def test_acp_denial_alone(self):
+        opts = [dict(kind="allow_once", optionId="wrong"), dict(kind="reject_once", optionId="reject")]
+        status, text = self.play(True,
+            dict(id=2, method="session/request_permission", params=dict(sessionId="session", options=opts, toolCall={"kind":"read","title":"Inspect workspace"})),
+            dict(source=bridge.LOCAL, control="deny"),
+            dict(method="session/update", params=dict(sessionId="session", update=dict(
+                sessionUpdate="agent_message_chunk", content=dict(type="text", text="answer\nPfake\x1b")))),
+            dict(id=1, result=dict(stopReason="end_turn")))
+        self.assertIn("Pread / Inspect workspace", text)
+        self.assertEqual(status, "end_turn")
+        self.assertIn("Tanswer\nN\nTPfake\n", text)
+        self.assertEqual(self.writes[-1]["result"]["outcome"]["optionId"], "reject")
+
+    def test_cancellation_needs_confirmation(self):
+        cancel = dict(control="cancel", source=bridge.LOCAL)
+        status, _ = self.play(True, cancel, dict(id=1, result=dict(stopReason="cancelled")))
+        self.assertEqual(status, "cancelled")
+        self.assertEqual(self.writes[-1]["method"], "session/cancel")
+        status, _ = self.play(False, cancel, dict(id=1, result={}),
+            dict(method="turn/completed", params=dict(threadId="session", turn=dict(id="turn", status="interrupted"))))
+        self.assertEqual(status, "interrupted")
+        self.assertEqual(self.writes[-1]["method"], "turn/interrupt")
+        with self.assertRaises(RuntimeError):
+            self.play(False, cancel)
+
+    def test_wrong_session_or_changed_login(self):
+        with self.assertRaises(RuntimeError):
+            self.play(True, dict(id=42, method="session/request_permission", params=dict(sessionId="other")))
+        with self.assertRaises(RuntimeError):
+            self.play(False, dict(method="account/updated"))
+
+    def test_reload_identity(self):
+        c = self.client(False)
+        c.args = {}
+        c.rpc = lambda *a, **k: {"thread": {"id": "other"}}
+        with self.assertRaises(RuntimeError):
+            c.open("original")
+
+    def test_cancel_during_preflight_never_starts_turn(self):
+        with patch.object(bridge, "Client") as client, patch.object(
+            bridge.sys, "argv", ["bridge", "codex", "live"]
+        ), patch("builtins.input", side_effect=["start", "send test", "cancel"]), patch.object(bridge, "emit"):
+            with self.assertRaisesRegex(RuntimeError, "Cancelled before submission"):
+                bridge.main()
+            client.return_value.turn.assert_not_called()
+
+    def test_billing_blocks(self):
+        with self.assertRaises(RuntimeError):
+            bridge.quota({})
+        with self.assertRaises(RuntimeError):
+            bridge.quota({"credits": {"hasCredits": True}})
+        with patch.dict(bridge.os.environ, {"GEMINI_API_KEY": "synthetic"}):
+            with self.assertRaises(RuntimeError):
+                bridge.guard()
+
+
+if __name__ == "__main__":
+    unittest.main()
