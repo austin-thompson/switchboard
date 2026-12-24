@@ -107,3 +107,31 @@ fn scroll_is_independent_and_output_is_bounded() {
     press(&mut app, End);
     assert_eq!(app.sessions[0].scroll, 0);
 }
+
+#[test]
+fn approval_requires_the_waiting_owner_and_current_request() {
+    for owner in 0..3 {
+        for current in [true, false] {
+            for answer in ['y', 'n'] {
+                let mut app = App::demo();
+                advance(&mut app);
+                app.focus = 1;
+                app.panel = Panel::Review(owner, app.sessions[1].request);
+                if !current {
+                    app.sessions[1].request.advance();
+                }
+                press(&mut app, Char(answer));
+                let expected = match (owner, current, answer) {
+                    (1, true, 'y') => State::Running,
+                    (1, true, 'n') => State::Idle,
+                    _ => State::Waiting,
+                };
+                assert_eq!(
+                    app.sessions[1].state, expected,
+                    "{owner} {current} {answer}"
+                );
+                assert!(app.panel == Panel::Main);
+            }
+        }
+    }
+}
