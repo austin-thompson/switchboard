@@ -9,7 +9,7 @@ mock switcher available. Require real turn evidence before claiming parity.
 ## M1
 
 Prove that switching between simultaneous mock sessions preserves drafts,
-scroll positions and approval ownership. Use the [walkthrough](README.md#try-the-demo)
+scroll positions and approval ownership. Use the [walkthrough](README.md#getting-started)
 to decide whether this improves on separate terminal tabs.
 
 ## Proposed M2.5 - Workspace integration and usability

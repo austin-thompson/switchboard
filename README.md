@@ -4,9 +4,10 @@ Switchboard is a terminal tool for switching between AI agent sessions. Run with
 memory and never starts an agent. Explicit provider mode runs one native
 turn in the current directory. Native runtimes may keep their own history.
 
-## Try the demo
+## Getting started
 
-From the Switchboard repository with Rust and Cargo installed, run the simulation. Cargo may download dependencies on the first build.
+Run the simulated demo from the repository root with Rust and Cargo installed.
+Cargo may download dependencies on the first build.
 
 ```bash
 cargo run
