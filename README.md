@@ -1,44 +1,12 @@
 # Switchboard (swb)
 
-Run without arguments for the simulated session switcher. The demo runs in
+Switchboard is a terminal tool for switching between AI agent sessions. Run without arguments for the simulated session switcher. The demo runs in
 memory and never starts an agent. Explicit provider mode runs one native
 turn in the current directory. Native runtimes may keep their own history.
 
-## M2 Windows preview
-
-Use Python 3.10+ on PATH. Cargo embeds the standard-library bridge into
-the executable. It checks the M0 runtime versions (Codex 0.180.0 and
-Antigravity 1.6.3). Only the selected provider needs to be installed.
-
-From Git Bash in the Switchboard repository, check both without inference,
-then open one provider in a disposable folder.
-
-```bash
-swb="$PWD/target/debug/swb.exe"
-"$swb" doctor
-trial=$(mktemp -d) && (cd "$trial" && "$swb" --provider codex)
-```
-
-Use `--provider agy` for Antigravity or `doctor agy` to check it alone.
-Type one prompt and press Enter to review. Esc returns to editing.
-**F8 sends a real prompt and can use subscription quota.** Only confirm
-after checking the intended personal login, remaining quota, disabled
-automatic reload, no paid fallback or spendable Codex credits, and
-Antigravity Use AI Credits off. Skip the turn if anything is uncertain.
-Login and quota checks cannot enforce those settings throughout the turn.
-The Google account check relies on native CLI status and shared ACP login.
-
-Native tool rules apply. Already permitted operations can run without a
-prompt. Codex uses read-only sandboxing. Antigravity uses its own rules.
-Use D to deny a permission request. Grants are disabled in this preview.
-Ctrl-C requests cancellation. Wait for the native result before Ctrl-Q
-disconnects. Disconnecting cannot undo completed work or confirm remote
-cancellation. Use Page Up and Page Down for output. Launch again for a new
-session. Live model selection and recovery across restarts remain open.
-
 ## Try the demo
 
-From the Switchboard repository with Rust and Cargo installed, run
+From the Switchboard repository with Rust and Cargo installed, run the simulation. Cargo may download dependencies on the first build.
 
 ```bash
 cargo run
@@ -73,6 +41,39 @@ without approval or `/error` to simulate a disconnect. A new prompt retries.
 There are up to 12 sessions, 64 history entries per session and 2048 bytes
 per draft. Editing is append and backspace only. Quitting discards everything.
 
+## M2 Windows preview
+
+Use Python 3.10+ on PATH. Cargo embeds the standard-library bridge into
+the executable. It checks the M0 runtime versions (Codex 0.180.0 and
+Antigravity 1.6.3). Only the selected provider needs to be installed.
+
+From Git Bash in the Switchboard repository, check both without inference,
+then open one provider in a disposable folder.
+
+```bash
+cargo build
+swb="$PWD/target/debug/swb.exe"
+"$swb" doctor
+trial=$(mktemp -d) && (cd "$trial" && "$swb" --provider codex)
+```
+
+Use `--provider agy` for Antigravity or `doctor agy` to check it alone.
+Type one prompt and press Enter to review. Esc returns to editing.
+**F8 sends a real prompt and can use subscription quota.** Only confirm
+after checking the intended personal login, remaining quota, disabled
+automatic reload, no paid fallback or spendable Codex credits, and
+Antigravity Use AI Credits off. Skip the turn if anything is uncertain.
+Login and quota checks cannot enforce those settings throughout the turn.
+The Google account check relies on native CLI status and shared ACP login.
+
+Native tool rules apply. Already permitted operations can run without a
+prompt. Codex uses read-only sandboxing. Antigravity uses its own rules.
+Use D to deny a permission request. Grants are disabled in this preview.
+Ctrl-C requests cancellation. Wait for the native result before Ctrl-Q
+disconnects. Disconnecting cannot undo completed work or confirm remote
+cancellation. Use Page Up and Page Down for output. Launch again for a new
+session. Live model selection and recovery across restarts remain open.
+
 ## Verify
 
 ```bash
@@ -87,3 +88,7 @@ See the [roadmap](ROADMAP.md) for scope and open safety checks.
 The Google quota check confirms a usage display is present. Verify remaining
 quota yourself. Forced termination can leave native work running. Check
 the native client before retrying an interrupted session.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
