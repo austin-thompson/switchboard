@@ -260,7 +260,7 @@ pub fn run(terminal: &mut ratatui::DefaultTerminal, provider: &str) -> io::Resul
             }
             K::PageUp => view.scroll = view.scroll.saturating_add(4),
             K::PageDown => view.scroll = view.scroll.saturating_sub(4),
-            K::Char('d') if view.stage == Permission && !ctrl => {
+            K::Char('d' | 'D') if view.stage == Permission && !ctrl => {
                 bridge.command("deny")?;
                 view.stage = Running
             }
