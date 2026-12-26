@@ -33,5 +33,4 @@ before exercising concurrent live execution. Keep live tests outside CI.
 Evaluate native session discovery and lightweight persistence after testing
 the workflow. Never store raw provider credentials or duplicate transcripts.
 
-The coordinating workspace keeps the original plan in planning/switchboard.md
-and provider evidence in research/2026-12-23-switchboard.md.
+See [the product spec](docs/spec.md) for acceptance walkthroughs, financial authorization and the M2.5 proposal, and [provider evidence](docs/research-2026-12-23-providers.md) for M0 findings.
