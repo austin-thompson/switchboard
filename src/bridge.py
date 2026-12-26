@@ -260,6 +260,127 @@ class Client:
 
 
 LOCAL = object()
+WORKSPACE_SCHEMA = 1
+
+
+def _ws_json(workspace_root, *args):
+    ws_script = os.path.join(workspace_root, "scripts", "ws.py")
+    if not os.path.isfile(ws_script):
+        return None
+    proc = sp.run(
+        [sys.executable, "-B", "-X", "utf8", ws_script, "--json", *args],
+        cwd=workspace_root,
+        capture_output=True,
+        text=True,
+        encoding="utf8",
+        stdin=sp.DEVNULL,
+        timeout=15,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip() or "workspace CLI failed")
+    return json.loads(proc.stdout)
+
+
+def select_workspace_project(workspace_root, project_name=None, fallback_cwd=None):
+    """Select a workspace-registered project via CLI, or fall back to standalone mode."""
+    cwd = fallback_cwd or os.getcwd()
+    if not workspace_root:
+        return {
+            "mode": "standalone",
+            "supported": True,
+            "workspace": None,
+            "project": cwd,
+            "projects": [],
+            "live_inference_allowed": False,
+        }
+    envelope = _ws_json(workspace_root, "context")
+    if envelope is None:
+        return {
+            "mode": "standalone",
+            "supported": True,
+            "workspace": None,
+            "project": cwd,
+            "projects": [],
+            "live_inference_allowed": False,
+        }
+    if type(envelope.get("schema")) is not int or envelope.get("schema") != WORKSPACE_SCHEMA:
+        return {
+            "mode": "workspace",
+            "supported": False,
+            "action": "stop-unsupported-schema",
+            "workspace": workspace_root,
+            "project": None,
+            "projects": [],
+            "live_inference_allowed": False,
+        }
+    data = envelope.get("data") or {}
+    projects = list(data.get("projects") or [])
+    selected = None
+    if project_name:
+        target = project_name if project_name.startswith("repo/") else f"repo/{project_name}"
+        if target in projects:
+            selected = target
+    elif projects:
+        selected = projects[0]
+    return {
+        "mode": "workspace",
+        "supported": True,
+        "workspace": workspace_root,
+        "project": selected,
+        "projects": projects,
+        "live_inference_allowed": False,
+    }
+
+
+def resume_workspace_task(workspace_root, task_id, fallback_cwd=None):
+    """Resume a task read-only via workspace CLI, or return standalone fallback."""
+    cwd = fallback_cwd or os.getcwd()
+    if not workspace_root:
+        return {
+            "mode": "standalone",
+            "supported": True,
+            "task_id": task_id,
+            "project": cwd,
+            "action": "standalone-session",
+            "live_inference_allowed": False,
+        }
+    envelope = _ws_json(workspace_root, "handoff", task_id)
+    if envelope is None:
+        return {
+            "mode": "standalone",
+            "supported": True,
+            "task_id": task_id,
+            "project": cwd,
+            "action": "standalone-session",
+            "live_inference_allowed": False,
+        }
+    if type(envelope.get("schema")) is not int or envelope.get("schema") != WORKSPACE_SCHEMA:
+        return {
+            "mode": "workspace",
+            "supported": False,
+            "task_id": task_id,
+            "action": "stop-unsupported-schema",
+            "live_inference_allowed": False,
+        }
+    data = envelope.get("data") or {}
+    warnings = list(data.get("warnings") or [])
+    pending = str(data.get("pending_approval") or "")
+    blocked = bool(warnings or pending or data.get("stage") == "blocked")
+    return {
+        "mode": "workspace",
+        "supported": True,
+        "task_id": str(data.get("id") or task_id),
+        "repository": str(data.get("repository") or "."),
+        "revision": str(data.get("revision") or ""),
+        "group": str(data.get("group") or ""),
+        "blocked": blocked,
+        "pending_approval": pending,
+        "warnings": warnings,
+        "next": str(data.get("next") or ""),
+        "action": "present-gate" if blocked else "ready-for-owner-instruction",
+        "live_inference_allowed": False,
+    }
 
 
 def controls(client):
