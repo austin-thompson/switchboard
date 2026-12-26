@@ -88,6 +88,21 @@ python -B src/test_bridge.py
 
 `src/test_bridge.py` also verifies that `src/bridge.py` uses Python standard-library imports only against root `debt.json`.
 
+### Local build refresh
+
+On a clean checkout at the reviewed revision with the approved Rust toolchain and cached dependencies, refresh stale debug or release builds inside the ignored `target/` directory, run offline checks, and smoke-test without live provider calls:
+
+```bash
+cargo build --frozen
+cargo build --release --frozen
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+./target/debug/swb.exe --help
+```
+
+On macOS and Linux, invoke `./target/debug/swb --help`. Skip live provider calls during refresh checks.
+
 See the [roadmap](ROADMAP.md) for active milestones, the [product spec](docs/spec.md) for design boundaries and [provider evidence](docs/research-2026-12-23-providers.md) for M0 checks.
 
 The Google quota check confirms a usage display is present. Verify remaining
