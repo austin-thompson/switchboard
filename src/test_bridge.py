@@ -136,6 +136,51 @@ class AdapterTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 bridge.guard()
 
+    def test_workspace_project_selection_task_resume_and_standalone_fallback(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Standalone fallback when no workspace scripts/ws.py exists.
+            standalone_sel = bridge.select_workspace_project(str(root), fallback_cwd=str(root))
+            self.assertEqual(standalone_sel["mode"], "standalone")
+            self.assertFalse(standalone_sel["live_inference_allowed"])
+            standalone_task = bridge.resume_workspace_task(str(root), "SWB-004", fallback_cwd=str(root))
+            self.assertEqual(standalone_task["mode"], "standalone")
+            self.assertEqual(standalone_task["action"], "standalone-session")
+
+            # Synthetic workspace CLI returning schema 1 context and handoff.
+            (root / "scripts").mkdir()
+            (root / "scripts" / "ws.py").write_text(
+                "import json, sys\n"
+                "args = sys.argv[1:]\n"
+                "if 'context' in args:\n"
+                "    print(json.dumps({'schema': 1, 'ok': True, 'code': 0, 'data': {'projects': ['repo/switchboard', 'repo/agentdash']}, 'error': None}))\n"
+                "elif 'handoff' in args and 'SWB-004' in args:\n"
+                "    print(json.dumps({'schema': 1, 'ok': True, 'code': 0, 'data': {'id': 'SWB-004', 'stage': 'ready', 'group': 'review-needed', 'repository': 'repo/switchboard', 'revision': 'a'*40, 'pending_approval': 'Confirm live call gate', 'warnings': [], 'next': 'Test synthetic discovery'}, 'error': None}))\n"
+                "else:\n"
+                "    print(json.dumps({'schema': 2, 'ok': True, 'code': 0, 'data': {}, 'error': None}))\n",
+                encoding="utf8",
+            )
+            sel = bridge.select_workspace_project(str(root), "switchboard")
+            self.assertEqual(sel["mode"], "workspace")
+            self.assertTrue(sel["supported"])
+            self.assertEqual(sel["project"], "repo/switchboard")
+            self.assertFalse(sel["live_inference_allowed"])
+
+            resumed = bridge.resume_workspace_task(str(root), "SWB-004")
+            self.assertEqual(resumed["mode"], "workspace")
+            self.assertTrue(resumed["supported"])
+            self.assertTrue(resumed["blocked"])
+            self.assertEqual(resumed["action"], "present-gate")
+            self.assertEqual(resumed["pending_approval"], "Confirm live call gate")
+            self.assertFalse(resumed["live_inference_allowed"])
+
+            # Unknown schema fails closed.
+            bad = bridge.resume_workspace_task(str(root), "P9-999")
+            self.assertFalse(bad["supported"])
+            self.assertEqual(bad["action"], "stop-unsupported-schema")
+
 
 if __name__ == "__main__":
     unittest.main()
