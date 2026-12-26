@@ -8,7 +8,7 @@ Personal project to build in public. Design agreed 2026-12-23. The Windows previ
 
 Run Codex and Antigravity concurrently across repositories in one terminal. Change focus without changing editing controls, losing drafts or interrupting work. Each conversation belongs to its native runtime.
 
-**Scope rule.** A feature earns a place in v0.1 if it removes a routine reason to leave the terminal or keeps that workflow safe. Keep AgentDash independent. Public source does not imply support for other people's billing configurations.
+**Scope rule.** A feature earns a place in v0.1 if it removes a routine reason to leave the terminal or keeps that workflow safe. Keep AgentDash (the companion quota and activity monitor) independent. Public source does not imply support for other people's billing configurations.
 
 ## Acceptance walkthrough
 
@@ -49,7 +49,7 @@ Record a non-secret account reference, authentication mode, runtime configuratio
 
 ### Billing follow-up
 
-- [ ] During M0, document each provider's effective billing paths, user-visible controls and gaps, including mid-turn credit consumption and automatic reload. Leave execution disabled if neither assurance level is attainable.
+- [x] During M0, document each provider's effective billing paths, user-visible controls and gaps, including mid-turn credit consumption and automatic reload (initial findings recorded in [provider evidence](research-2026-12-23-providers.md); leave execution disabled if neither assurance level is attainable).
 - [ ] Before v0.1, test changed accounts, expired reviews, unsafe overrides and concurrent sessions sharing a balance. Confirm that a stale approval cannot authorize a different account.
 - [ ] At each material provider update, check for supported machine-readable controls. Replace manual checks where possible and record remaining gaps in the provider notes.
 - [ ] Before public distribution or metered support, reassess whether personal verification should remain available, its expiry and default behavior. Document the decision and distinguish enforced limits from estimates.
@@ -82,8 +82,8 @@ Show usage source, observation time, stale or unknown state and applicable reset
 
 ### Discovery and context
 
-1. Detect a candidate ancestor workspace from `config/repos.yaml`. Show the resolved root and selected project. Discovery alone grants no trust. Keep the selected clone as the provider working directory.
-2. Offer workspace mode and a standalone choice. Never run a discovered script automatically. Use trusted `ws --json` commands for context, handoffs and diagnostics where available. Keep task selection explicit. Do not import every task or assume that a registry entry establishes task ownership.
+1. Detect a candidate ancestor workspace from an optional parent workspace's `config/repos.yaml`. Show the resolved root and selected project. Discovery alone grants no trust. Keep the selected clone as the provider working directory.
+2. Offer workspace mode and a standalone choice. Never run a discovered script automatically. Use trusted `ws --json` workspace CLI commands for context, handoffs and diagnostics where available. Keep task selection explicit. Do not import every task or assume that a registry entry establishes task ownership.
 3. Show workspace and project instructions separately. Respect native instruction discovery and avoid duplicating imported guidance. Preview selected shared references before sending content to a provider. Keep task updates and handoff writes outside the first increment.
 4. If discovery is ambiguous, paths escape the approved root, the registry is invalid or `ws` is missing, explain the limitation and preserve standalone operation. Standalone mode cannot suppress a runtime's own parent instruction discovery.
 

@@ -1,5 +1,7 @@
 # Switchboard personal feasibility gate
 
+> Chronological log: the summary below reflects the initial unauthenticated review; see the bottom sections for later authorized Windows trials.
+
 The [revised personal policy](spec.md#financial-authorization) permits explicitly reviewed settings and authorized purchased credits. The stricter included-only findings below remain relevant to enforcement claims.
 
 Can two native agents support a custom terminal restricted to included subscription usage? Reviewed 2026-12-23. Public distribution requires separate review.

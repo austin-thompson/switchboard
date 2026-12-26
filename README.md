@@ -46,7 +46,9 @@ per draft. Editing is append and backspace only. Quitting discards everything.
 
 Use Python 3.10+ on PATH. Cargo embeds the standard-library bridge into
 the executable. It checks the M0 runtime versions (Codex 0.180.0 and
-Antigravity 1.6.3). Only the selected provider needs to be installed.
+Antigravity 1.6.3) and blocks if API-key/endpoint override environment
+variables are set or if Codex quota usage is at or above 95%. Only the
+selected provider needs to be installed.
 
 From Git Bash in the Switchboard repository, check both without inference,
 then open one provider in a disposable folder.
@@ -83,6 +85,8 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 python -B src/test_bridge.py
 ```
+
+`src/test_bridge.py` also verifies that `src/bridge.py` uses Python standard-library imports only against root `debt.json`.
 
 See the [roadmap](ROADMAP.md) for active milestones, the [product spec](docs/spec.md) for design boundaries and [provider evidence](docs/research-2026-12-23-providers.md) for M0 checks.
 
