@@ -8,3 +8,7 @@
 .DS_Store
 Thumbs.db
 /target/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
