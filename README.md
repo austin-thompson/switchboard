@@ -84,7 +84,7 @@ cargo clippy --all-targets -- -D warnings
 python -B src/test_bridge.py
 ```
 
-See the [roadmap](ROADMAP.md) for scope and open safety checks.
+See the [roadmap](ROADMAP.md) for active milestones, the [product spec](docs/spec.md) for design boundaries and [provider evidence](docs/research-2026-12-23-providers.md) for M0 checks.
 
 The Google quota check confirms a usage display is present. Verify remaining
 quota yourself. Forced termination can leave native work running. Check
