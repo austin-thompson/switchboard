@@ -1,5 +1,7 @@
 # Switchboard (swb)
 
+> **Archived (2026-12-31):** This repository is archived and no longer actively maintained. Its multi-session terminal switching workflow has been superseded by [OpenCode](https://opencode.ai/) with [opencode-quota](https://github.com/slkiser/opencode-quota).
+
 Switchboard is a terminal tool for switching between AI agent sessions. Run without arguments for the simulated session switcher. The demo runs in
 memory and never starts an agent. Explicit provider mode runs one native
 turn in the current directory. Native runtimes may keep their own history.
